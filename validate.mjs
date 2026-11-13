@@ -128,6 +128,7 @@ function checkManifest(m, folderName, errors, warnings) {
   if (!Array.isArray(m.sizes) || m.sizes.length === 0) {
     errors.push("sizes must list at least one { cols, rows }");
   } else {
+    if (m.sizes.length > 64) errors.push("sizes may have at most 64 entries");
     for (const s of m.sizes) {
       if (!s || !isInt(s.cols) || !isInt(s.rows) || s.cols < 1 || s.cols > 8 || s.rows < 1 || s.rows > 2) {
         errors.push(`size ${JSON.stringify(s)} must have cols 1-8 and rows 1-2`);
@@ -136,10 +137,11 @@ function checkManifest(m, folderName, errors, warnings) {
   }
   if (m.canvas !== undefined) {
     const c = m.canvas;
-    if (!c || !isInt(c.width) || !isInt(c.height) || c.width < 1 || c.height < 1) errors.push("canvas needs positive integer width and height");
+    if (!c || !isInt(c.width) || !isInt(c.height) || c.width < 1 || c.height < 1
+      || c.width > 16384 || c.height > 16384) errors.push("canvas needs whole-number width and height of 1-16384");
   }
-  if (m.refreshInterval !== undefined && (!isInt(m.refreshInterval) || m.refreshInterval < 1)) {
-    errors.push("refreshInterval must be a positive whole number of seconds");
+  if (m.refreshInterval !== undefined && (!isInt(m.refreshInterval) || m.refreshInterval < 1 || m.refreshInterval > 86400)) {
+    errors.push("refreshInterval must be a whole number of seconds, 1-86400");
   }
   if (m.compat !== undefined && m.compat !== "icue") errors.push('compat can only be "icue"');
   if (m.icon !== undefined && typeof m.icon !== "string") errors.push("icon must be a string (an emoji)");
@@ -147,8 +149,11 @@ function checkManifest(m, folderName, errors, warnings) {
     if (!Array.isArray(m.subscriptions) || m.subscriptions.some((s) => typeof s !== "string")) {
       errors.push("subscriptions must be an array of channel names");
     } else {
+      const seen = new Set();
       for (const s of m.subscriptions) {
-        if (!["sensors", "config"].includes(s)) warnings.push(`subscription "${s}" is not a known channel (sensors, config)`);
+        if (!["sensors", "config"].includes(s)) errors.push(`subscription "${s}" is not a known channel (sensors, config)`);
+        else if (seen.has(s)) errors.push(`subscription "${s}" is listed more than once`);
+        seen.add(s);
       }
     }
   }

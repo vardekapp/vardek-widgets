@@ -74,6 +74,19 @@ test("manifest problems are errors", () => {
   assert.match(errs(widget({ ...GOOD, compat: "other" })), /compat/);
 });
 
+test("manifest bounds match the daemon", () => {
+  assert.match(errs(widget({ ...GOOD, subscriptions: ["media"] })), /not a known channel/);
+  assert.match(errs(widget({ ...GOOD, subscriptions: ["sensors", "sensors"] })), /more than once/);
+  assert.deepEqual(validateWidget(widget({ ...GOOD, subscriptions: ["sensors", "config"] })).errors, []);
+  assert.match(errs(widget({ ...GOOD, sizes: Array(65).fill({ cols: 1, rows: 1 }) })), /at most 64/);
+  assert.deepEqual(validateWidget(widget({ ...GOOD, sizes: Array(64).fill({ cols: 1, rows: 1 }) })).errors, []);
+  assert.match(errs(widget({ ...GOOD, refreshInterval: 86401 })), /1-86400/);
+  assert.deepEqual(validateWidget(widget({ ...GOOD, refreshInterval: 86400 })).errors, []);
+  assert.match(errs(widget({ ...GOOD, canvas: { width: 16385, height: 5 } })), /1-16384/);
+  assert.match(errs(widget({ ...GOOD, canvas: { width: 5, height: 16385 } })), /1-16384/);
+  assert.deepEqual(validateWidget(widget({ ...GOOD, canvas: { width: 16384, height: 16384 } })).errors, []);
+});
+
 test("entry must be a relative html file that exists", () => {
   assert.match(errs(widget({ ...GOOD, entry: "../x.html" })), /relative path/);
   assert.match(errs(widget({ ...GOOD, entry: "/etc/x.html" })), /relative path/);
@@ -111,7 +124,6 @@ test("runtime hazards are warnings", () => {
   assert.match(warns(widget(GOOD, { "index.html": "<script>localStorage.x = 1</script>" })), /no persistence/);
   assert.match(warns(widget(GOOD, { "index.html": "<script>new Audio('a.mp3')</script>" })), /cannot play sound/);
   assert.match(warns(widget(GOOD, { "index.html": "<script>eval('1')</script>" })), /CSP blocks/);
-  assert.match(warns(widget({ ...GOOD, subscriptions: ["media"] })), /not a known channel/);
   assert.match(warns(widget({ ...GOOD, bogus: 1 })), /unknown manifest field/);
   assert.match(warns(widget(GOOD, { "index.html": "x", "helper.js": "export const a = 1;\n" })), /ES module syntax/);
 });

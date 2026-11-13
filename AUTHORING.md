@@ -43,12 +43,12 @@ folder name.
 | `icon` | optional | An emoji shown as the widget's tile icon in Admin (e.g. `"🛰️"`). Omit for a neutral default. Bundled widgets' icons and emoji are reserved: an add-on can't reuse them (by id suffix or by copying the emoji); Admin ignores such an icon and shows a fallback. |
 | `version` | yes | Semver string. |
 | `entry` | yes | HTML file to load. |
-| `sizes` | yes | Allowed footprints on the 8×2 grid. `cols` 1–8, `rows` 1–2. |
-| `canvas` | optional | Logical px the entry renders at; scaled to the slot. |
-| `subscriptions` | optional | Data channels (`sensors`, `config`). `[]` for none. There is no `media` channel (Now Playing was removed in 1.0.22). |
+| `sizes` | yes | Allowed footprints on the 8×2 grid. `cols` 1–8, `rows` 1–2. At most 64 entries. |
+| `canvas` | optional | Logical px the entry renders at; scaled to the slot. `width` and `height` 1–16384. |
+| `subscriptions` | optional | Data channels: only `sensors` and `config`, each at most once. `[]` for none. Any other name, or a repeat, makes Vardek skip the widget. There is no `media` channel (Now Playing was removed in 1.0.22). |
 | `settingsSchema` | optional | User-editable settings; Admin builds a form from it. Types: `boolean`, `string`, `number`, `enum` (with `values`), `color` (native color picker, value is a `#rrggbb` hex string). |
 | `permissions` | optional | `{ "proxy": ["https://api.example.com/**"], "secrets": ["MY_KEY"] }` — see Network below. |
-| `refreshInterval` | optional | Seconds; fires an `onRefresh` tick. |
+| `refreshInterval` | optional | Seconds, 1–86400; fires an `onRefresh` tick. |
 
 The grid is **8 columns × 2 rows**. Full panel = `{ "cols": 8, "rows": 2 }` at
 canvas `2560 × 720` (the Xeneon Edge). Invalid manifests are skipped with a
@@ -189,6 +189,10 @@ Edit files, re-run to reinstall, then reload the widget in Admin (toggle it off/
 or refresh the dashboard) to repaint. After editing a widget already installed,
 click **Rescan** in Admin → Widgets to pick up manifest changes, then approve it
 again (changed files or permissions need a fresh approval).
+
+A user widget must be approved in Settings before it loads at all. Until you approve it
+(or approve it again after a change), its cell on the dashboard stays empty and shows
+"needs approval in Settings".
 
 ## Contributing
 
