@@ -151,7 +151,8 @@ with an ordinary `<audio>` element or `new Audio("ding.mp3")`.
   `permissions.proxy` does not change that. `data:` and `blob:` sources are
   refused too. No video and no streams.
 - The 10 MiB per-file limit applies to sounds.
-- **No speech synthesis.** `speechSynthesis` does not exist in a widget.
+- **Not available in a widget:** speech synthesis and speech recognition, Managed
+  Media Source, WebCodecs, Picture in Picture and the Media Session API.
 
 The validator warns about a sound that will not play.
 
