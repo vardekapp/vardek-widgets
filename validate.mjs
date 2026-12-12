@@ -21,6 +21,8 @@ const MAX_FILES = 1024;
 const MAX_FILE_BYTES = 10 * 1024 * 1024;
 const MAX_TOTAL_BYTES = 50 * 1024 * 1024;
 const MAX_DEPTH = 64;
+const MAX_MEDIA_FILES = 32;
+const MAX_MEDIA_PATH = 128;
 const FIELD_TYPES = ["boolean", "string", "number", "enum", "color", "secret", "actions"];
 const KNOWN_KEYS = ["id", "name", "version", "entry", "icon", "subscriptions", "sizes", "canvas",
   "settingsSchema", "permissions", "refreshInterval", "compat"];
@@ -248,8 +250,32 @@ function checkContent(manifestInfo, manifest, dir, files, errors, warnings) {
 
   // Things the runtime does not support.
   if (/\b(localStorage|sessionStorage|indexedDB)\b/.test(text)) warnings.push("uses browser storage; widgets have no persistence, state resets on reload");
-  if (/new Audio\(|<audio\b|AudioContext/.test(text)) warnings.push("uses audio; widgets cannot play sound");
   if (/\beval\(|new Function\(/.test(text)) warnings.push("uses eval/new Function; the widget CSP blocks it");
+
+  // Sound (Vardek 1.0.27+): a widget plays .mp3 files from its own folder, after a tap, and
+  // nothing else. These mirror what the app decides (WidgetFileHandler.mediaPaths and the
+  // mediaPath identifier rule); the app is the authority, this only tells the author early.
+  const playable = [];
+  for (const f of files) {
+    const rel = f.rel.split(path.sep).join("/");
+    if (/\.(wav|ogg|oga|opus|m4a|aac|flac|webm|mp4|mov|m3u8?)$/i.test(rel)) { warnings.push(`${rel}: only .mp3 sounds play`); continue; }
+    if (!/\.mp3$/i.test(rel)) continue;
+    const named = rel.length <= MAX_MEDIA_PATH && /^[A-Za-z0-9_-][A-Za-z0-9_.-]*(\/[A-Za-z0-9_-][A-Za-z0-9_.-]*)*$/.test(rel);
+    const head = Buffer.alloc(3);
+    const fd = fs.openSync(f.full, "r");
+    const read = fs.readSync(fd, head, 0, 3, 0);
+    fs.closeSync(fd);
+    const starts = (read === 3 && head.toString("latin1") === "ID3") || (read >= 2 && head[0] === 0xff && (head[1] & 0xe0) === 0xe0);
+    if (!named) warnings.push(`${rel}: will not play (a sound's path may use only letters, digits, _ . - and /, at most ${MAX_MEDIA_PATH} characters)`);
+    else if (!starts) warnings.push(`${rel}: will not play (does not start like an MP3 file)`);
+    else playable.push(rel);
+  }
+  if (playable.length > MAX_MEDIA_FILES) warnings.push(`more than ${MAX_MEDIA_FILES} .mp3 files; none will play`);
+  if (/<video\b/i.test(text)) warnings.push("uses <video>; widgets can play only .mp3 sounds, not video");
+  if (/<(audio|video)\b[^>]*\bautoplay\b/i.test(text)) warnings.push("uses autoplay; sound starts only after the user taps the widget");
+  if (/(?:new Audio\(\s*|<(?:audio|source)\b[^>]*\bsrc\s*=\s*)["'`]?(?:https?:|data:|blob:)/i.test(text)) {
+    warnings.push("plays audio from the internet or a data:/blob: URL; only .mp3 files in the widget folder play");
+  }
 
   // Quality bar.
   if (manifestInfo.proxy.length > 0 && !/error|offline|unavailable|unreachable|failed|no data|secret not set|enter your key/i.test(text)) {

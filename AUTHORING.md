@@ -136,6 +136,24 @@ silently blocked by CSP, which looks exactly like a network/proxy failure.
 Check every host your rendered HTML actually loads from (fonts, images,
 iframes), not just the ones your JS calls directly.
 
+## Sound
+
+Since Vardek 1.0.27 a widget can play `.mp3` files that ship in its own folder,
+with an ordinary `<audio>` element or `new Audio("ding.mp3")`.
+
+- **Sound needs a tap on your widget.** Start it from a tap handler. `autoplay`
+  and a `play()` at load are refused (`NotAllowedError`). A page swipe or a tap
+  on the page dots is not a tap on your widget.
+- **File names:** letters, digits, `_`, `.`, `-` and `/` only, at most 128
+  characters, ending in `.mp3`. A file with a space in its name is not playable.
+- **At most 32 sounds per widget.** With more, none play.
+- **Only your own files.** Audio from the internet does not play, and a host in
+  `permissions.proxy` does not change that. `data:` and `blob:` sources are
+  refused too. No video and no streams.
+- The 10 MiB per-file limit applies to sounds.
+
+The validator warns about a sound that will not play.
+
 ## Quality bar
 
 A widget is read at a glance from across a desk, on a touchscreen that may be
@@ -174,7 +192,7 @@ escapes the folder, a malformed `permissions.proxy` host or `permissions.secrets
 a bad `settingsSchema` field, symbolic or hard links, and files over the size limits
 (10 MiB each, 50 MiB total, 1,024 files). **Warnings** are things that usually break a
 widget at run time: a host your markup loads from that isn't in `permissions.proxy`,
-browser storage, audio, `eval`, ES module syntax, a data widget with no visible error
+browser storage, a sound that will not play, `eval`, ES module syntax, a data widget with no visible error
 state, and an unreferenced secret. The id, secret-key and proxy rules are the same ones
 the app enforces; shared test cases keep the two in step. CI runs `--strict` on every
 widget folder in this repo.

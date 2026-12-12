@@ -122,10 +122,27 @@ test("the sandbox rules: external module scripts are errors, inline ones are fin
 
 test("runtime hazards are warnings", () => {
   assert.match(warns(widget(GOOD, { "index.html": "<script>localStorage.x = 1</script>" })), /no persistence/);
-  assert.match(warns(widget(GOOD, { "index.html": "<script>new Audio('a.mp3')</script>" })), /cannot play sound/);
   assert.match(warns(widget(GOOD, { "index.html": "<script>eval('1')</script>" })), /CSP blocks/);
   assert.match(warns(widget({ ...GOOD, bogus: 1 })), /unknown manifest field/);
   assert.match(warns(widget(GOOD, { "index.html": "x", "helper.js": "export const a = 1;\n" })), /ES module syntax/);
+});
+
+// Vardek 1.0.27 plays .mp3 files from the widget's own folder after a tap, and nothing else.
+test("sound: a playable mp3 is clean, everything that will not play is a warning", () => {
+  const mp3 = Buffer.from([0xff, 0xfb, 0x90, 0xc4, 0, 0, 0, 0]);
+  const page = "<script>document.body.addEventListener('click', () => new Audio('ding.mp3').play())</script>";
+  assert.deepEqual(validateWidget(widget(GOOD, { "index.html": page, "ding.mp3": mp3, "sounds/tag.mp3": Buffer.from("ID3\u0003") })).warnings, []);
+
+  assert.match(warns(widget(GOOD, { "index.html": page, "my ding.mp3": mp3 })), /my ding\.mp3: will not play.*letters, digits/);
+  assert.match(warns(widget(GOOD, { "index.html": page, "ding.mp3": "#EXTM3U\n" })), /ding\.mp3: will not play.*does not start like an MP3/);
+  assert.match(warns(widget(GOOD, { "index.html": page, "ding.mp3": "" })), /ding\.mp3: will not play/);
+  const many = Object.fromEntries(Array.from({ length: 33 }, (_, i) => [`s${i}.mp3`, mp3]));
+  assert.match(warns(widget(GOOD, { "index.html": page, ...many })), /more than 32 \.mp3 files; none will play/);
+  assert.match(warns(widget(GOOD, { "index.html": page, "ding.wav": "RIFF" })), /ding\.wav: only \.mp3 sounds play/);
+  assert.match(warns(widget(GOOD, { "index.html": "<video src='clip.mp4'></video>", "clip.mp4": "x" })), /<video>.*only \.mp3 sounds/);
+  assert.match(warns(widget(GOOD, { "index.html": "<audio autoplay src='ding.mp3'></audio>", "ding.mp3": mp3 })), /autoplay.*after the user taps/);
+  assert.match(warns(widget({ ...GOOD, permissions: { proxy: ["https://cdn.example.com/**"], secrets: [] } },
+    { "index.html": "<script>new Audio('https://cdn.example.com/a.mp3')</script>" })), /audio from the internet/);
 });
 
 test("hosts the markup loads from must be in permissions.proxy", () => {
