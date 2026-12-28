@@ -58,9 +58,13 @@ function run() {
   const captured = json(home + "/Library/Caches/claude-limits.json");
   for (const [key, field, name, length] of [["fh", "five_hour", "5-hour limit", 5 / 24], ["sd", "seven_day", "Weekly, all models", 7]]) {
     const w = captured[field];
-    if (!w || !Number.isFinite(w.percent) || !(w.at <= now + 6e4 && w.resets > now)) continue;
+    if (!w || ![w.percent, w.at, w.resets].every(Number.isFinite) || w.at > now + 6e4) continue;
+    let row = limits && limits.windows.find((x) => x.key === key);
+    if (w.resets <= now) {   // that window is over, and so is any reading from it
+      if (row && row.at < w.resets) row.percent = null;
+      continue;
+    }
     limits = limits || { at: 0, windows: [] };
-    let row = limits.windows.find((x) => x.key === key);
     if (!row) limits.windows.push(row = { key, name, at: 0, percent: null });
     const percent = Math.max(0, Math.min(100, Math.round(w.percent))), sameWindow = row.at > w.resets - length * Core.DAY;
     if (row.percent === null || !sameWindow || percent > row.percent) Object.assign(row, { at: w.at, percent });

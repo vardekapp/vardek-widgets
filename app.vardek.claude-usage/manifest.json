@@ -1,7 +1,7 @@
 {
   "id": "app.vardek.claude-usage",
   "name": "Claude Usage",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "entry": "index.html",
   "icon": "🧮",
   "sizes": [ { "cols": 2, "rows": 2 }, { "cols": 2, "rows": 1 }, { "cols": 4, "rows": 2 }, { "cols": 8, "rows": 2 } ],

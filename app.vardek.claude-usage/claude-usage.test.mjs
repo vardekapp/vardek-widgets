@@ -369,8 +369,22 @@ test("the helper takes the newer reading of each limit and adds the reset times"
   note(now - 20 * MIN, { sd: 80 });
   assert.deepEqual(limits().map((x) => x[0]), ["fh", "sd"]);
   note(now - 20 * MIN, { fh: 1, sd: 80 });
-  for (const bad of [{ five_hour: w(50, now, now - 1), seven_day: "x" }, { five_hour: w(50, now + HOUR, now + 2 * HOUR), seven_day: w("9", now, nextWeek * 1000) }, null]) {
+  for (const bad of [{ seven_day: "x" }, { five_hour: w(50, now + HOUR, now + 2 * HOUR), seven_day: w("9", now, nextWeek * 1000) }, null]) {
     write(bad);
-    assert.deepEqual(limits(), [["fh", 1, 0], ["sd", 80, 0]]);   // reset, malformed, or from the future
+    assert.deepEqual(limits(), [["fh", 1, 0], ["sd", 80, 0]]);   // malformed, or from the future
   }
+});
+
+test("a reset that has passed also ends Claude Desktop's reading from before it", needsJq, (t) => {
+  const home = tempHome(t), now = Date.now(), dir = path.join(home, "Library/Application Support/Claude");
+  const limits = () => { const l = JSON.parse(runHelper(home)).limits; return l && l.windows.map((w) => [w.key, w.percent, w.resets || 0]); };
+  const note = (t) => fs.writeFileSync(path.join(dir, "plan-usage-history.json"), JSON.stringify({ version: 2, samples: [{ t, org: "o", u: { fh: 90, sd: 80 } }] }));
+  const over = (resets) => ({ percent: 95, at: now - 3 * HOUR, resets });
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(saved(home), JSON.stringify({ five_hour: over(now - HOUR), seven_day: over(now - HOUR) }));
+  assert.equal(limits(), null);                                    // nothing else is known
+  note(now - 2 * HOUR);
+  assert.deepEqual(limits(), [["fh", null, 0], ["sd", null, 0]]);  // read before the reset
+  note(now - 30 * MIN);
+  assert.deepEqual(limits(), [["fh", 90, 0], ["sd", 80, 0]]);      // read after it
 });
