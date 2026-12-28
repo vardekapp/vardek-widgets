@@ -23,7 +23,9 @@ const MAX_TOTAL_BYTES = 50 * 1024 * 1024;
 const MAX_DEPTH = 64;
 const MAX_MEDIA_FILES = 32;
 const MAX_MEDIA_PATH = 128;
-const FIELD_TYPES = ["boolean", "string", "number", "enum", "color", "secret", "actions"];
+// Widgets whose helper program the maintainer has read. Only the maintainer adds to this.
+const REVIEWED_HELPERS = ["app.vardek.claude-usage"];
+const FIELD_TYPES =["boolean", "string", "number", "enum", "color", "secret", "actions"];
 const KNOWN_KEYS = ["id", "name", "version", "entry", "icon", "subscriptions", "sizes", "canvas",
   "settingsSchema", "permissions", "refreshInterval", "compat"];
 
@@ -230,7 +232,9 @@ function checkContent(manifestInfo, manifest, dir, files, errors, warnings) {
       errors.push("permissions.helper.scripts must name 1-8 different .js files in the widget folder");
     }
     if (!isInt(helper.every) || helper.every < 60 || helper.every > 86400) errors.push("permissions.helper.every must be 60-86400 seconds");
-    warnings.push("permissions.helper runs code outside the sandbox; not accepted in this repository");
+    if (!REVIEWED_HELPERS.includes(manifest.id)) {
+      warnings.push("permissions.helper runs code outside the sandbox; this repository accepts it only after a review");
+    }
   }
 
   // Scan our own text files (skip minified bundles and big files: they are not authored here).

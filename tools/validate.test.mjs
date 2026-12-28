@@ -178,11 +178,14 @@ test("CLI exit status: errors fail, warnings fail only with --strict", () => {
   assert.equal(run().status, 2);
 });
 
-test("a helper follows the app's rules and never passes --strict", () => {
+test("a helper follows the app's rules and passes --strict only when reviewed", () => {
   const files = { "index.html": "x", "a.js": "1" };
   const w = (helper) => widget({ ...GOOD, permissions: { proxy: [], secrets: [], helper } }, files);
   assert.equal(errs(w({ scripts: ["a.js"], every: 300 })), "");
-  assert.match(warns(w({ scripts: ["a.js"], every: 300 })), /outside the sandbox; not accepted/);
+  assert.match(warns(w({ scripts: ["a.js"], every: 300 })), /outside the sandbox; this repository accepts it only after a review/);
+  const reviewed = { ...GOOD, id: "app.vardek.claude-usage", permissions: { helper: { scripts: ["a.js"], every: 300 } } };
+  assert.equal(warns(widget(reviewed, files)), "");
+  assert.match(errs(widget({ ...reviewed, permissions: { helper: { scripts: ["b.js"], every: 300 } } }, files)), /helper\.scripts/);
   for (const scripts of [[], ["b.js"], ["./a.js"], ["index.html"], ["a.js", "a.js"], "a.js", undefined]) {
     assert.match(errs(w({ scripts, every: 300 })), /helper\.scripts/, JSON.stringify(scripts));
   }

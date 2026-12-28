@@ -1,0 +1,36 @@
+{
+  "id": "app.vardek.claude-usage",
+  "name": "Claude Usage",
+  "version": "1.0.0",
+  "entry": "index.html",
+  "icon": "🧮",
+  "sizes": [ { "cols": 2, "rows": 2 }, { "cols": 2, "rows": 1 }, { "cols": 4, "rows": 2 }, { "cols": 8, "rows": 2 } ],
+  "settingsSchema": {
+    "plan": {
+      "type": "enum",
+      "label": "Your Claude plan (US dollars before tax, prices checked 2026-12-28)",
+      "default": "Not set",
+      "values": [
+        "Not set",
+        "Pro, $20 a month",
+        "Pro paid yearly, $16.67 a month",
+        "Max, $100 a month",
+        "Ultra, $200 a month",
+        "Team Standard seat, $25 a month",
+        "Team Standard seat paid yearly, $20 a month",
+        "Team Premium seat, $125 a month",
+        "Team Premium seat paid yearly, $100 a month",
+        "Other price",
+        "No plan, I pay API prices"
+      ]
+    },
+    "price": { "type": "number", "label": "Dollars a month, used only if you chose “Other price”" },
+    "warn": { "type": "number", "label": "Plan limits turn amber at (percent)", "default": 80 },
+    "warnHigh": { "type": "number", "label": "Plan limits turn red at (percent)", "default": 95 }
+  },
+  "permissions": {
+    "proxy": [],
+    "secrets": [],
+    "helper": { "scripts": ["core.js", "helper.js"], "every": 300 }
+  }
+}

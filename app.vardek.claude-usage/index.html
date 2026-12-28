@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Claude Usage</title>
+<style>
+  /* Neutral on purpose. Colour only ever means something: --ahead is value past the plan's price,
+     --warn and --high are limits running out. Gaps are multiples of 8. */
+  :root { --ground: #131312; --ink: #f1f0ed; --soft: #a3a19b; --mark: #6b6963; --line: #2b2a28;
+    --ahead: #79c78e; --warn: #e3b04f; --high: #ff7a6b; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: var(--ground); color: var(--ink);
+    font: 400 1.25rem/1.4 system-ui, -apple-system, sans-serif;   /* html is 20px, so 1rem is 20px and text is 25px */ font-variant-numeric: tabular-nums;
+    -webkit-font-smoothing: antialiased; }
+  #root { height: 100%; box-sizing: border-box; padding: 32px; display: flex; gap: 64px; }
+  .col { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; justify-content: space-between; gap: 24px; }
+  .full .col { flex: 0 0 auto; }
+  .full .lead { flex: 1; }
+  .full .limits { width: 488px; }
+  .full .time { width: 500px; }
+  .full .split { width: 360px; }
+  .full .col:not(.lead) { font-size: 1.1rem; line-height: 1.3; }
+  .full .big { font-size: 1.8rem; }
+  .full .lines { row-gap: 2px; }
+  .soft { color: var(--soft); }
+  .head { font-weight: 600; margin-bottom: 8px; }
+  .hero { font-size: 5.5rem; font-weight: 600; line-height: .9; letter-spacing: -.03em; }
+  .full .hero { font-size: 10.5rem; line-height: .8; }
+  .full .long { font-size: 7.5rem; }
+  .big { font-size: 2.25rem; font-weight: 500; line-height: 1.1; letter-spacing: -.02em; }
+  .row { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; }
+  .say { display: flex; align-items: flex-end; gap: 32px; }
+  .say p { margin: 0; max-width: 24em; text-wrap: balance; }
+  .full .say p { font-size: 1.6rem; line-height: 1.3; }
+  .tall .say { flex-direction: column; align-items: flex-start; gap: 16px; }
+  .say strong { font-weight: 600; }
+  .ink { color: var(--ink); }
+  .ahead { color: var(--ahead); }
+  .right { text-align: right; }
+
+  .chart { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .plot { position: relative; flex: 1; min-height: 0; border-bottom: 1px solid var(--mark); }
+  .plot svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .plot polyline { fill: none; stroke: var(--ink); stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+  .plot .over { stroke: var(--ahead); }
+  .plot polygon { fill: var(--ahead); opacity: .14; }
+  .plan { position: absolute; left: 0; right: 0; border-top: 1px dashed var(--mark); }
+  .plan span { position: absolute; left: 0; bottom: 4px; color: var(--soft); }
+  .dot { position: absolute; width: 12px; height: 12px; margin: -6px; border-radius: 50%; background: var(--ink); }
+  .dot.over { background: var(--ahead); }
+  .ticks { position: relative; height: 28px; margin-top: 4px; color: var(--soft); font-size: 1rem; }
+  .ticks span { position: absolute; transform: translateX(-50%); }
+
+  .limit { margin-bottom: 12px; white-space: nowrap; }
+  .resets { flex: 1; text-align: right; color: var(--soft); font-size: 1rem; }
+  .track { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; margin-top: 8px; }
+  .track i { display: block; height: 100%; background: var(--soft); }
+  .warn { color: var(--warn); }
+  .high { color: var(--high); }
+  .track .warn { background: var(--warn); }
+  .track .high { background: var(--high); }
+
+  .bars { flex: 1; min-height: 0; display: flex; gap: 8px; }
+  .bars div { flex: 1; min-width: 0; display: flex; flex-direction: column; text-align: center; color: var(--soft); font-size: 1rem; }
+  .bars span { flex: 1; min-height: 0; display: flex; align-items: flex-end; margin-bottom: 4px; }
+  .bars i { width: 100%; min-height: 2px; border-radius: 2px 2px 0 0; background: var(--mark); }
+  .bars b { height: 1.4em; font-weight: 400; display: flex; justify-content: center; white-space: nowrap; }
+  .bars .last { color: var(--ink); }
+  .bars .last i { background: var(--ink); }
+  .month { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .month .bars { gap: 4px; }
+
+  .lines { display: grid; gap: 4px 16px; align-items: baseline; }
+  .lines > :not(.name) { text-align: right; }
+  .lines .name { color: var(--soft); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .use { grid-template-columns: 1fr repeat(4, auto); column-gap: 24px; }
+  .use .name { overflow: visible; }
+  .two { grid-template-columns: 1fr auto; }
+  .three { grid-template-columns: 1fr auto 3.2em; }
+  .counts { grid-template-columns: 1fr auto auto; }
+  .apart { margin-top: 12px; }
+
+  .grid { display: grid; grid-template-columns: 32px repeat(24, 1fr); gap: 3px; font-size: 1rem; line-height: 18px; color: var(--soft); margin-bottom: 8px; }
+  .grid i { border-radius: 2px; background: #1e1d1c; overflow: hidden; }
+  .grid i i { display: block; height: 100%; background: var(--ink); }
+  .grid .hour { grid-column: span 6; line-height: 24px; }
+  .message { margin: auto; max-width: 20em; text-align: center; text-wrap: balance; color: var(--soft); font-size: 1.6rem; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script src="core.js"></script>
+<script src="view.js"></script>
+<script>
+  (function () {
+    var root = document.getElementById("root"), result = null;
+
+    // Text always goes in as text, never as HTML.
+    function h(cls, children, tag) {
+      var e = document.createElement(tag || "div");
+      e.className = cls;
+      (Array.isArray(children) ? children : [children]).forEach(function (c) {
+        if (c !== null && c !== undefined) e.append(c);
+      });
+      return e;
+    }
+    function shape(tag, cls, points) {
+      var e = document.createElementNS("http://www.w3.org/2000/svg", tag);
+      e.setAttribute("class", cls);
+      e.setAttribute("points", points.map(function (p) { return p.join(","); }).join(" "));
+      return e;
+    }
+    function at(e, x, y) {
+      if (x !== null) e.style.left = x + "%";
+      if (y !== null) e.style.top = y + "%";
+      return e;
+    }
+    function number(value, label, side) { return h(side || "", [h("big", value), h("soft", label)]); }
+    function section(title, children) { return h("", [h("head", title)].concat(children)); }
+    // Rows of a name and numbers, lined up in columns.
+    function lines(cls, rows) {
+      return h("lines " + cls, [].concat.apply([], rows.map(function (r) {
+        return r.map(function (c, i) { return h(i ? "" : "name", c); });
+      })));
+    }
+
+    // Warnings stand out from the notes after them by being brighter.
+    function foot(v, notes) {
+      return h("soft", [v.warnings.length ? h("ink", v.warnings.join(" · "), "span") : null, (v.warnings.length && notes.length ? " · " : "") + notes.join(" · ")]);
+    }
+    // The number this widget is for, and what it means in words.
+    function lead(v, short) {
+      var text = v.ratio
+        ? [h("", "your plan’s price.", "strong"), h("soft", " " + v.month + " of Claude work at API prices in " + v.monthName + ", on a " + v.price + " plan.", "span"),
+           v.chart && v.chart.passed ? h("ahead", " Passed on " + v.chart.passed + ".", "span") : null]
+        : [h("", v.today.label + ".", "strong"), h("soft", " " + v.month + " at API prices in " + v.monthName + " so far.", "span")];
+      if (short) text = [text[0], v.ratio ? h("soft", v.today.value + " " + v.today.label) : null];
+      var hero = v.ratio || v.today.value;
+      return h("say", [h(hero.length > 5 ? "hero long" : "hero", hero), h("", text, "p")]);
+    }
+    function chart(v) {
+      if (!v.chart) return null;
+      var c = v.chart, end = (c.over.length ? c.over : c.under).slice(-1)[0];
+      var svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      svg.setAttribute("viewBox", "0 0 100 100");
+      svg.setAttribute("preserveAspectRatio", "none");
+      svg.append(shape("polyline", "", c.under));
+      if (c.over.length) svg.append(shape("polygon", "", c.over.concat([[end[0], c.plan.y]])), shape("polyline", "over", c.over));
+      return h("chart", [
+        h("plot", [c.plan ? at(h("plan", h("", c.plan.text, "span")), null, c.plan.y) : null, svg, at(h("dot" + (c.over.length ? " over" : ""), []), end[0], end[1])]),
+        h("ticks", c.ticks.map(function (t) { return at(h("", t.text, "span"), t.x, null); })),
+      ]);
+    }
+    function limits(l) {
+      if (!l) return null;
+      return h("", l.rows.map(function (r) {
+        var fill = h(r.level, [], "i");
+        fill.style.width = (r.percent || 0) + "%";
+        return h("limit", [
+          h("row", [h("soft", r.name), h("resets", r.resets), r.percent === null ? h("soft", "no recent reading") : h("big " + r.level, r.percent + "%")]),
+          r.percent === null ? null : h("track", fill),
+        ]);
+      }).concat(h("soft", l.read)));
+    }
+    function bars(list) {
+      return h("bars", list.map(function (b) {
+        var fill = h("", [], "i");
+        fill.style.height = b.height + "%";
+        return h(b.last ? "last" : "", [h("", fill, "span"), h("", b.day, "b")]);
+      }));
+    }
+    function hours(f) {
+      return section("Busy hours, last 7 days", [
+        h("grid", [].concat.apply([], f.hours.map(function (r) {
+          return [h("", r.day)].concat(r.cells.map(function (c) {
+            var fill = h("", [], "i");
+            fill.style.opacity = c * 0.85;
+            return h("", fill, "i");
+          }));
+        })).concat(h("", ""), ["00", "06", "12", "18"].map(function (t) { return h("hour", t); }))),
+        h("soft", f.busiest),
+      ]);
+    }
+    function full(v) {
+      var f = v.full, use = lines("use", f.use);
+      use.prepend.apply(use, ["", "Value", "Tokens", "Replies", "Chats"].map(function (t) { return h("soft", t); }));
+      root.replaceChildren(
+        h("col lead", [lead(v), chart(v), foot(v, [v.note, "Claude Code and Cowork on this Mac"])]),
+        h("col limits", [f.limits ? section("Plan limits", limits(f.limits)) : null,
+                         h("", [h("row", [h("head", f.waste.title), h("big", f.waste.total)]), f.waste.rows.length ? lines("counts", f.waste.rows) : null,
+                                h("soft", f.month + ", a rough estimate")])]),
+        h("col time", [use, h("month", [h("head", "Last 30 days"), bars(f.days)]), hours(f)]),
+        h("col split", [section("Models in " + f.month, f.models.length ? lines("two", f.models) : h("soft", "None yet")),
+                        f.who.length ? section("Where it went in " + f.month, [lines("three", f.who), f.where.length ? lines("three apart", f.where) : null]) : null,
+                        section("Tokens in " + f.month, lines("two", f.tokens))]));
+    }
+
+    function draw() {
+      root.className = "";
+      if (typeof Vardek === "undefined" || !Vardek.onHelper) {
+        root.replaceChildren(h("message", "Update Vardek to use this widget"));
+        return;
+      }
+      var v = UsageView.view(result, Date.now(), Vardek.settings);
+      if (v.message) { root.replaceChildren(h("message", v.message)); return; }
+
+      var size = Vardek.size || { cols: 2, rows: 2 };
+      // On a display narrower than the Edge the four columns do not fit: use the 4×2 layout there.
+      if (size.cols >= 8 && v.full && innerWidth >= 2200) { root.className = "full"; full(v); return; }
+      if (size.cols >= 4) {
+        root.replaceChildren(
+          h("col tall", [section(v.title, lead(v)), chart(v), foot(v, [v.note, "Claude Code and Cowork on this Mac"])]),
+          h("col", [h("row", [number(v.today.value, v.today.label), number(v.week, "7 days", "right")]), bars(v.bars), limits(v.limits)]));
+        return;
+      }
+      root.replaceChildren(h("col", [
+        section(v.title, lead(v, true)),
+        size.rows >= 2 ? bars(v.bars) : null,
+        size.rows >= 2 ? limits(v.limits) : null,
+        // One row has no room for the note beside a warning.
+        foot(v, size.rows >= 2 || !v.warnings.length ? [v.note] : []),
+      ]));
+    }
+
+    draw();
+    document.addEventListener("vardek:ready", draw);
+    if (typeof Vardek !== "undefined" && Vardek.onHelper) {
+      Vardek.onResize(draw);
+      Vardek.onHelper(function (r) { result = r; draw(); });
+    }
+    setInterval(draw, 60000);   // data and limits grow old between helper runs
+  })();
+</script>
+</body>
+</html>

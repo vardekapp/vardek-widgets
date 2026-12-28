@@ -125,8 +125,11 @@ blocked. API keys go in `permissions.secrets` — the user enters them in Admin,
 they're stored in the Keychain, and injected server-side (never exposed to
 widget JS). A CSP restricts the widget document. Keep allowlists tight.
 
+Since Vardek 1.0.28 the proxy is the only way for a script to reach a declared host: a direct
+`fetch`, `XMLHttpRequest`, `WebSocket` or `EventSource` is refused. Use `xemd.proxy.fetch`.
+
 **Gotcha: the API host and its CDN host can be different domains.** The
-widget document's CSP (`img-src`/`connect-src`/…) is derived straight from
+widget document's CSP (`img-src`/`font-src`/…) is derived straight from
 `permissions.proxy`, so *every* host your widget's markup loads from must be
 listed — not just the one you call for JSON. Picture of the Day calls
 `*.wikipedia.org` for data but its images are served from
@@ -181,8 +184,11 @@ Return only what you show. Your program's errors are not shown or logged, so tes
 cat helper.js | osascript -l JavaScript -
 ```
 
-This repository does not accept widgets with a helper. The validator warns about them, and
-CI treats warnings as failures.
+This repository accepts a widget with a helper only after its own review of the program. Open
+an issue before you write one. Until the widget is on the reviewed list in `validate.mjs`, the
+validator warns about it, and CI treats warnings as failures. See
+[Claude Usage](app.vardek.claude-usage/) for a working example: its README lists every file the
+program reads. Do the same in yours.
 
 ## Sound
 

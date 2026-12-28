@@ -30,6 +30,9 @@ equal the folder name. No build step, no framework, no dependencies.
 - **Sound is `.mp3` only, from the widget's own folder, after a tap** (Vardek
   1.0.27+). Start it from a tap handler; `autoplay` and a `play()` at load are
   refused. No video, no streams, no audio from the internet. See AUTHORING.md.
+- **No helper program (`permissions.helper`) without the owner's word.** It runs outside
+  the sandbox with the user's permissions. Never add a widget to `REVIEWED_HELPERS` in
+  `validate.mjs` yourself. See "Mac access" in AUTHORING.md.
 - **Touch is single-finger.** No pinch, hover or two-finger gestures.
 - **Grid:** 8 columns × 2 rows, full panel is 2560 × 720. Declare only the sizes
   you have tested, and either declare a `canvas` (scaled to the slot) or re-layout

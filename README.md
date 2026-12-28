@@ -29,6 +29,7 @@ widget folder in and rescanning is all it takes.
 |--------|----|------|--------------|
 | [Air Quality](app.vardek.air-quality/) | `app.vardek.air-quality` | 8×2 / 4×2 | Radial gauge HUD for any city's air quality — hero US/EU AQI ring with up to 10 user-picked pollutant/pollen mini-gauges orbiting it on tone-colored spokes (Open-Meteo, keyless). |
 | [CISA Known Exploited Vulnerabilities](app.vardek.cisa-kev/) | `app.vardek.cisa-kev` | 8×2 | Wire-bulletin feed of actively-exploited CVEs from CISA's KEV catalog — due-date urgency, ransomware-flagged RUSH stamps, tap a bulletin for its NVD record (CISA, keyless). |
+| [Claude Usage](app.vardek.claude-usage/) | `app.vardek.claude-usage` | 8×2 / 4×2 / 2×2 / 2×1 | Has your Claude plan paid for itself this month? Claude Code and Cowork use at API prices against your plan's price, plus plan limits. **Needs Vardek 1.0.28 and [Mac access](#mac-access)**: it runs a program outside the sandbox that reads Claude's files on your Mac. No network, no login. |
 | [Day/Night Map](app.vardek.day-night/) | `app.vardek.day-night` | 8×2 | World map with a live day/night terminator and UTC-offset time ticks. Pure client-side solar math, no network. |
 | [Earthquake Monitor](app.vardek.earthquake/) | `app.vardek.earthquake` | 8×2 | World map of recent quakes, colored by magnitude — tap a quake for details (USGS, keyless). |
 | [F1 Schedule](app.vardek.f1-schedule/) | `app.vardek.f1-schedule` | 8×2 | Formula 1 next race, standings, and calendar (Jolpica / OpenF1 / MotorsportCalendars, keyless). |
@@ -96,6 +97,21 @@ what a widget can do, but a widget can still use the capabilities it declares
 installing one like installing a browser extension. Only install widgets whose
 source you're comfortable with. Everything here is source-viewable — read before
 you install.
+
+### Mac access
+
+Since Vardek 1.0.28 a widget can also ask for **Mac access**: a program in its folder
+that Vardek runs on your Mac, **outside the sandbox**, on a timer. It can read, change
+or delete any file you can, run other programs, and send your data over the internet.
+Vardek does not check or limit what it does.
+
+- It is off until you turn it on in **Admin → Widgets**, in a second step after
+  approving the widget.
+- Any change to the widget turns it off again.
+- In this repo only [Claude Usage](app.vardek.claude-usage/) uses it. Its README lists
+  what its program reads.
+- Turn it on only for authors you trust, and read the scripts listed under
+  `permissions.helper` in `manifest.json` first.
 
 ## License
 
