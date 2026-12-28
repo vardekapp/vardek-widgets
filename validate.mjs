@@ -175,7 +175,7 @@ function checkManifest(m, folderName, errors, warnings) {
       for (const [key, f] of Object.entries(m.settingsSchema)) checkField(key, f, secrets, errors, warnings);
     }
   }
-  return { proxy: Array.isArray(proxy) ? proxy : [], secrets: Array.isArray(secrets) ? secrets : [] };
+  return { proxy: Array.isArray(proxy) ? proxy : [], secrets: Array.isArray(secrets) ? secrets : [], helper: perms.helper ?? null };
 }
 
 function checkField(key, f, secrets, errors, warnings) {
@@ -214,6 +214,23 @@ function checkContent(manifestInfo, manifest, dir, files, errors, warnings) {
     } else if (!files.some((f) => f.rel === parts.join("/"))) {
       errors.push(`entry "${entry}" does not exist in the folder`);
     }
+  }
+
+  // Mac access: the same rules as WidgetLibrary.validateHelper in the app.
+  const helper = manifestInfo.helper;
+  if (helper !== null) {
+    // The name stands in the warning's title. [...name] counts code points, as the app does.
+    const name = typeof manifest.name === "string" ? manifest.name : "";
+    if ([...name].length > 64 || /[\p{Cc}\p{Cf}\u2028\u2029"\u201C\u201D]/u.test(name)) {
+      errors.push("a widget with permissions.helper needs a name of at most 64 characters without control characters or double quotes");
+    }
+    const scripts = Array.isArray(helper.scripts) ? helper.scripts : [];
+    if (scripts.length < 1 || scripts.length > 8 || new Set(scripts).size !== scripts.length
+      || !scripts.every((s) => typeof s === "string" && s.endsWith(".js") && files.some((f) => f.rel === s))) {
+      errors.push("permissions.helper.scripts must name 1-8 different .js files in the widget folder");
+    }
+    if (!isInt(helper.every) || helper.every < 60 || helper.every > 86400) errors.push("permissions.helper.every must be 60-86400 seconds");
+    warnings.push("permissions.helper runs code outside the sandbox; not accepted in this repository");
   }
 
   // Scan our own text files (skip minified bundles and big files: they are not authored here).

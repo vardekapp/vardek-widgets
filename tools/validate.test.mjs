@@ -177,3 +177,32 @@ test("CLI exit status: errors fail, warnings fail only with --strict", () => {
   assert.equal(run(bad).status, 1);
   assert.equal(run().status, 2);
 });
+
+test("a helper follows the app's rules and never passes --strict", () => {
+  const files = { "index.html": "x", "a.js": "1" };
+  const w = (helper) => widget({ ...GOOD, permissions: { proxy: [], secrets: [], helper } }, files);
+  assert.equal(errs(w({ scripts: ["a.js"], every: 300 })), "");
+  assert.match(warns(w({ scripts: ["a.js"], every: 300 })), /outside the sandbox; not accepted/);
+  for (const scripts of [[], ["b.js"], ["./a.js"], ["index.html"], ["a.js", "a.js"], "a.js", undefined]) {
+    assert.match(errs(w({ scripts, every: 300 })), /helper\.scripts/, JSON.stringify(scripts));
+  }
+  for (const every of [59, 86401, 300.5, "300", undefined]) assert.match(errs(w({ scripts: ["a.js"], every })), /helper\.every/);
+  for (const every of [60, 86400]) assert.equal(errs(w({ scripts: ["a.js"], every })), "");
+  const nine = Array.from({ length: 9 }, (_, i) => `s${i}.js`);
+  const many = { "index.html": "x", ...Object.fromEntries(nine.map((s) => [s, "1"])) };
+  const scripted = (scripts) => errs(widget({ ...GOOD, permissions: { helper: { scripts, every: 300 } } }, many));
+  assert.equal(scripted(nine.slice(0, 8)), "");
+  assert.match(scripted(nine), /helper\.scripts/);
+});
+
+test("a widget with a helper needs a short, plain name", () => {
+  const files = { "index.html": "x", "a.js": "1" };
+  const named = (name) => errs(widget({ ...GOOD, name, permissions: { helper: { scripts: ["a.js"], every: 300 } } }, files));
+  const rule = /a widget with permissions\.helper needs a name of at most 64 characters without control characters or double quotes/;
+  for (const name of ["x".repeat(65), "a" + "\u0301".repeat(64), "a\nb", "a\u202Eb", "a\u2028b", "a\u2029b", "a\u0085b", 'a"b', "a\u201Cb", "a\u201Db"]) {
+    assert.match(named(name), rule, JSON.stringify(name));
+  }
+  assert.equal(named("x".repeat(64)), "");
+  assert.equal(named("\u{1F600}".repeat(64)), "");   // code points, not UTF-16 units
+  assert.equal(errs(widget({ ...GOOD, name: "x".repeat(65) })), "");
+});

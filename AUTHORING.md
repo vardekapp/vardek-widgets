@@ -136,6 +136,54 @@ silently blocked by CSP, which looks exactly like a network/proxy failure.
 Check every host your rendered HTML actually loads from (fonts, images,
 iframes), not just the ones your JS calls directly.
 
+## Mac access
+
+Since Vardek 1.0.28 a widget can include a program that runs on the Mac, outside the
+sandbox. Use it only for what a widget cannot reach, such as a local file.
+
+```json
+"permissions": {
+  "proxy": [],
+  "secrets": [],
+  "helper": { "scripts": ["helper.js"], "every": 300 }
+}
+```
+
+- `scripts`: 1 to 8 different `.js` files in your folder. Vardek joins them in order into
+  one program and runs it with macOS's own JavaScript (`osascript -l JavaScript`). It is
+  not Node and not a browser.
+- `every`: seconds between runs, 60 to 86400.
+- Write a `run()` function that returns a string of JSON. A run may take 60 seconds and
+  return 1 MB. Helpers run one at a time.
+- A widget with a helper needs a `name` of at most 64 characters, without control or
+  format characters, line separators or double quotes (`"`, `“`, `”`).
+
+Read the result in your page:
+
+```js
+if (!Vardek.onHelper) { /* older Vardek: say that it needs an update */ }
+else Vardek.onHelper(function (r) {
+  // r.state: "off", "waiting", "ok" or "failed"
+  // r.data: the last good result, the parsed JSON value your program returned
+  // r.at: its time in milliseconds since 1970; both are kept after a failure
+  // r.reason: "launch", "timeout", "exit", "too-large" or "not-json"
+});
+```
+
+**Mac access is off until the user turns it on**, in a second step after approval, with a
+warning that your program can do anything they can. Design the `off` state. Any change or
+removal that Vardek sees at a rescan or launch turns Mac access off for good. If the same files
+come back, Vardek asks again.
+
+Return only what you show. Your program's errors are not shown or logged, so test it by hand:
+
+```sh
+cat helper.js | osascript -l JavaScript -
+```
+
+This repository does not accept widgets with a helper. The validator warns about them, and
+CI treats warnings as failures.
+
 ## Sound
 
 Since Vardek 1.0.27 a widget can play `.mp3` files that ship in its own folder,
