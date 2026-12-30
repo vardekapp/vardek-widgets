@@ -168,7 +168,10 @@ function checkManifest(m, folderName, errors, warnings) {
   if (!Array.isArray(proxy) || proxy.some((p) => typeof p !== "string")) errors.push("permissions.proxy must be an array of strings");
   else for (const p of proxy) if (proxyOrigin(p) === null) errors.push(`permissions.proxy "${p}" must be an https origin (valid host, optional port and path glob)`);
   if (!Array.isArray(secrets) || secrets.some((s) => typeof s !== "string")) errors.push("permissions.secrets must be an array of strings");
-  else for (const s of secrets) if (!isSecretKey(s)) errors.push(`permissions.secrets "${s}" may use only A-Z a-z 0-9 _ (1-128 characters)`);
+  else {
+    if (secrets.length > 64) errors.push("permissions.secrets must have at most 64 entries");
+    for (const s of secrets) if (!isSecretKey(s)) errors.push(`permissions.secrets "${s}" may use only A-Z a-z 0-9 _ (1-128 characters)`);
+  }
 
   if (m.settingsSchema !== undefined) {
     if (!m.settingsSchema || typeof m.settingsSchema !== "object" || Array.isArray(m.settingsSchema)) {

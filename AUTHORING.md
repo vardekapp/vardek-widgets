@@ -123,7 +123,8 @@ No ambient network. To fetch, declare hosts in `permissions.proxy` (glob
 allowlist) and call through the injected proxy; requests to other hosts are
 blocked. API keys go in `permissions.secrets` — the user enters them in Admin,
 they're stored in the Keychain, and injected server-side (never exposed to
-widget JS). A CSP restricts the widget document. Keep allowlists tight.
+widget JS). Since Vardek 1.0.29 a manifest may declare at most 64 of them. A CSP
+restricts the widget document. Keep allowlists tight.
 
 Since Vardek 1.0.28 the proxy is the only way for a script to reach a declared host: a direct
 `fetch`, `XMLHttpRequest`, `WebSocket` or `EventSource` is refused. Use `xemd.proxy.fetch`.

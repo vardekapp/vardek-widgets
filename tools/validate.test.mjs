@@ -99,6 +99,9 @@ test("permissions are checked with the app's rules", () => {
   assert.match(errs(widget({ ...GOOD, permissions: { proxy: ["http://api.example.com/**"] } })), /https origin/);
   assert.match(errs(widget({ ...GOOD, permissions: { proxy: ["https://exa mple.com"] } })), /https origin/);
   assert.match(errs(widget({ ...GOOD, permissions: { secrets: ["bad-key"] } })), /A-Z a-z 0-9 _/);
+  const keys = (n) => Array.from({ length: n }, (_, i) => `K${i}`);
+  assert.match(errs(widget({ ...GOOD, permissions: { secrets: keys(65) } })), /at most 64/);
+  assert.doesNotMatch(errs(widget({ ...GOOD, permissions: { secrets: keys(64) } })), /at most 64/);
   const ok = validateWidget(widget({ ...GOOD, permissions: { proxy: ["https://api.example.com/**"], secrets: ["MY_KEY"] } },
     { "index.html": "<p>error: offline</p><script>fetch('https://api.example.com/x', {headers:{k:'{{secret:MY_KEY}}'}})</script>" }));
   assert.deepEqual(ok.errors, []);
