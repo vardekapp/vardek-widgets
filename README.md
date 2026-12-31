@@ -16,7 +16,7 @@ dashboard for the Corsair Xeneon Edge. Get the app first:
 > 4. UniFi Network / Flight Tracker: enter your API key again.
 >
 > Widgets already on your pages switch over automatically and keep their settings.
-> Full steps: [Vardek README — Upgrading](https://github.com/vardekapp/Vardek#upgrading-to-1021).
+> More: [After an update](https://github.com/vardekapp/Vardek/blob/main/CHANGELOG.md#after-an-update).
 
 The Vardek app ships with a curated set of built-in widgets. This repo holds
 **add-on widgets** you can install *after the fact* — no app update, no rebuild.
@@ -115,5 +115,5 @@ Vardek does not check or limit what it does.
 
 ## License
 
-Widgets and tooling in this repo: [MIT](LICENSE). The Vardek app itself is a
-separate, closed-source product.
+Widgets and tooling in this repo: [MIT](LICENSE). The Vardek app is a separate
+project under the [Apache License 2.0](https://github.com/vardekapp/Vardek).
